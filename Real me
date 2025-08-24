@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Background Removal App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #4a6cf7;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-weight: 600;
+            font-size: 28px;
+        }
+        
+        .header p {
+            margin-top: 8px;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .upload-container {
+            width: 100%;
+            border: 3px dashed #4a6cf7;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-container:hover {
+            background-color: #f5f9ff;
+            border-color: #6a11cb;
+        }
+        
+        .upload-icon {
+            font-size: 60px;
+            color: #4a6cf7;
+            margin-bottom: 15px;
+        }
+        
+        .upload-container p {
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px 5px;
+            display: inline-block;
+        }
+        
+        .btn:hover {
+            background: #6a11cb;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(106, 17, 203, 0.3);
+        }
+        
+        .btn:disabled {
+            background: #b2bec3;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #4a6cf7;
+            color: #4a6cf7;
+        }
+        
+        .btn-outline:hover {
+            background: #e6eeff;
+        }
+        
+        .preview-container {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+        
+        .preview-box {
+            flex: 1;
+            min-width: 280px;
+            margin: 15px;
+            text-align: center;
+        }
+        
+        .preview-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .image-preview {
+            width: 100%;
+            height: 250px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f9f9f9;
+        }
+        
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        
+        canvas {
+            display: none;
+        }
+        
+        .loading {
+            display: none;
+            margin: 25px 0;
+            text-align: center;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #4a6cf7;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .notice {
+            background-color: #fff8e6;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: left;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+        
+        @media (max-width: 768px) {
+            .preview-container {
+                flex-direction: column;
+            }
+            
+            .preview-box {
+                margin: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Background Removal App</h1>
+            <p>Upload an image and remove its background with a single click</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="upload-container" id="upload-container">
+                <div class="upload-icon">📁</div>
+                <p>Drag & drop your image here or click to browse</p>
+                <input type="file" id="file-input" accept="image/*" style="display: none;">
+                <button class="btn" id="browse-btn">Browse Files</button>
+            </div>
+            
+            <div class="notice">
+                <p><strong>Tip:</strong> For best results, use images with clear contrast between the subject and background.</p>
+            </div>
+            
+            <button class="btn" id="process-btn" disabled>Remove Background</button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing your image...</p>
+            </div>
+            
+            <div class="preview-container">
+                <div class="preview-box">
+                    <div class="preview-title">Original Image</div>
+                    <div class="image-preview">
+                        <img id="original-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f0f0f0'/%3E%3Cpath d='M80,30 L60,70 L100,50 L70,90 L120,70 L90,120 L140,90 L110,150 L170,130' stroke='%23ccc' stroke-width='2' fill='none'/%3E%3Ccircle cx='80' cy='50' r='10' fill='%23ccc'/%3E%3C/svg%3E" alt="Original preview">
+                    </div>
+                </div>
+                
+                <div class="preview-box">
+                    <div class="preview-title">Background Removed</div>
+                    <div class="image-preview">
+                        <img id="result-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f0f0f0'/%3E%3Cpath d='M80,30 L60,70 L100,50 L70,90 L120,70 L90,120 L140,90 L110,150 L170,130' stroke='%23ccc' stroke-width='2' fill='none'/%3E%3Ccircle cx='80' cy='50' r='10' fill='%23ccc'/%3E%3C/svg%3E" alt="Result preview">
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <button class="btn btn-outline" id="download-btn" disabled>Download Image</button>
+                <button class="btn btn-outline" id="reset-btn">Start Over</button>
+            </div>
+            
+            <canvas id="original-canvas"></canvas>
+            <canvas id="result-canvas"></canvas>
+        </div>
+        
+        <div class="footer">
+            <p>Background Removal App &copy; 2023 | All processing happens in your browser</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get DOM elements
+            const fileInput = document.getElementById('file-input');
+            const uploadContainer = document.getElementById('upload-container');
+            const browseBtn = document.getElementById('browse-btn');
+            const processBtn = document.getElementById('process-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const originalPreview = document.getElementById('original-preview');
+            const resultPreview = document.getElementById('result-preview');
+            const originalCanvas = document.getElementById('original-canvas');
+            const resultCanvas = document.getElementById('result-canvas');
+            const loadingIndicator = document.getElementById('loading');
+            
+            const originalCtx = originalCanvas.getContext('2d');
+            const resultCtx = resultCanvas.getContext('2d');
+            
+            let originalImage = null;
+            
+            // Event listeners
+            browseBtn.addEventListener('click', () => fileInput.click());
+            uploadContainer.addEventListener('click', () => fileInput.click());
+            
+            uploadContainer.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadContainer.style.borderColor = '#6a11cb';
+                uploadContainer.style.backgroundColor = '#f0f7ff';
+            });
+            
+            uploadContainer.addEventListener('dragleave', () => {
+                uploadContainer.style.borderColor = '#4a6cf7';
+                uploadContainer.style.backgroundColor = '#fff';
+            });
+            
+            uploadContainer.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadContainer.style.borderColor = '#4a6cf7';
+                uploadContainer.style.backgroundColor = '#fff';
+                
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileSelect(e.dataTransfer.files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+            
+            processBtn.addEventListener('click', processImage);
+            downloadBtn.addEventListener('click', downloadResult);
+            resetBtn.addEventListener('click', resetApp);
+            
+            // Handle file selection
+            function handleFileSelect(file) {
+                if (!file.type.match('image.*')) {
+                    alert('Please select an image file (JPEG, PNG, etc.).');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    originalImage = new Image();
+                    originalImage.onload = function() {
+                        // Set canvas dimensions
+                        const maxWidth = 800;
+                        const scale = originalImage.width > maxWidth ? maxWidth / originalImage.width : 1;
+                        
+                        originalCanvas.width = originalImage.width * scale;
+                        originalCanvas.height = originalImage.height * scale;
+                        
+                        resultCanvas.width = originalImage.width * scale;
+                        resultCanvas.height = originalImage.height * scale;
+                        
+                        // Draw original image on canvas
+                        originalCtx.drawImage(originalImage, 0, 0, originalCanvas.width, originalCanvas.height);
+                        
+                        // Show original preview
+                        originalPreview.src = originalCanvas.toDataURL('image/png');
+                        
+                        // Enable process button
+                        processBtn.disabled = false;
+                    };
+                    originalImage.src = e.target.result;
+                };
+                
+                reader.readAsDataURL(file);
+            }
+            
+            // Process the image to remove background
+            function processImage() {
+                if (!originalImage) return;
+                
+                // Show loading indicator
+                loadingIndicator.style.display = 'block';
+                processBtn.disabled = true;
+                
+                // Use setTimeout to allow the UI to update before processing
+                setTimeout(() => {
+                    // Get image data from original canvas
+                    const imageData = originalCtx.getImageData(0, 0, originalCanvas.width, originalCanvas.height);
+                    const data = imageData.data;
+                    
+                    // Sample the color at the four corners to determine background color
+                    const cornerColors = [
+                        getPixel(data, 0, 0, originalCanvas.width), // top-left
+                        getPixel(data, originalCanvas.width - 1, 0, originalCanvas.width), // top-right
+                        getPixel(data, 0, originalCanvas.height - 1, originalCanvas.width), // bottom-left
+                        getPixel(data, originalCanvas.width - 1, originalCanvas.height - 1, originalCanvas.width) // bottom-right
+                    ];
+                    
+                    // Calculate average background color from corners
+                    let avgBgColor = [0, 0, 0];
+                    for (let color of cornerColors) {
+                        avgBgColor[0] += color[0];
+                        avgBgColor[1] += color[1];
+                        avgBgColor[2] += color[2];
+                    }
+                    avgBgColor = avgBgColor.map(c => Math.round(c / 4));
+                    
+                    // Process each pixel
+                    for (let i = 0; i < data.length; i += 4) {
+                        const r = data[i];
+                        const g = data[i + 1];
+                        const b = data[i + 2];
+                        
+                        // Calculate color distance from background (using Euclidean distance)
+                        const distance = Math.sqrt(
+                            Math.pow(r - avgBgColor[0], 2) +
+                            Math.pow(g - avgBgColor[1], 2) +
+                            Math.pow(b - avgBgColor[2], 2)
+                        );
+                        
+                        // If color is similar to background, make it transparent
+                        // Tolerance is set to 50 (out of 441.67 max) - adjustable
+                        if (distance < 50) {
+                            data[i + 3] = 0; // Set alpha to 0 (transparent)
+                        }
+                    }
+                    
+                    // Put processed image data on result canvas
+                    resultCtx.clearRect(0, 0, resultCanvas.width, resultCanvas.height);
+                    resultCtx.putImageData(imageData, 0, 0);
+                    
+                    // Show result preview
+                    resultPreview.src = resultCanvas.toDataURL('image/png');
+                    
+                    // Enable download button
+                    downloadBtn.disabled = false;
+                    
+                    // Hide loading indicator
+                    loadingIndicator.style.display = 'none';
+                }, 100);
+            }
+            
+            // Helper function to get pixel color at coordinates
+            function getPixel(data, x, y, width) {
+                const index = (y * width + x) * 4;
+                return [data[index], data[index + 1], data[index + 2]];
+            }
+            
+            // Download the result
+            function downloadResult() {
+                const link = document.createElement('a');
+                link.download = 'background-removed.png';
+                link.href = resultCanvas.toDataURL('image/png');
+                link.click();
+            }
+            
+            // Reset the app
+            function resetApp() {
+                // Clear canvases
+                originalCtx.clearRect(0, 0, originalCanvas.width, originalCanvas.height);
+                resultCtx.clearRect(0, 0, resultCanvas.width, resultCanvas.height);
+                
+                // Reset preview images
+                originalPreview.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f0f0f0'/%3E%3Cpath d='M80,30 L60,70 L100,50 L70,90 L120,70 L90,120 L140,90 L110,150 L170,130' stroke='%23ccc' stroke-width='2' fill='none'/%3E%3Ccircle cx='80' cy='50' r='10' fill='%23ccc'/%3E%3C/svg%3E";
+                resultPreview.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f0f0f0'/%3E%3Cpath d='M80,30 L60,70 L100,50 L70,90 L120,70 L90,120 L140,90 L110,150 L170,130' stroke='%23ccc' stroke-width='2' fill='none'/%3E%3Ccircle cx='80' cy='50' r='10' fill='%23ccc'/%3E%3C/svg%3E";
+                
+                // Reset buttons
+                processBtn.disabled = true;
+                downloadBtn.disabled = true;
+                
+                // Reset file input
+                fileInput.value = '';
+                
+                // Hide loading indicator
+                loadingIndicator.style.display = 'none';
+                
+                originalImage = null;
+            }
+        });
+    </script>
+</body>
+</html>
